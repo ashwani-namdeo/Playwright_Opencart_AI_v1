@@ -8,6 +8,15 @@ jobs:
   test:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    env:
+      WEB_APP_URL: https://awesomeqa.com/ui/
+      LOCAL_WEB_APP_URL: https://awesomeqa.com/ui/
+      APP_EMAIL: pavanol@xyz.com
+      APP_PASSWORD: test@123
+      API_BASE_URL: https://fakestoreapi.com
+      API_USERNAME: mor_2314
+      API_PASSWORD: 83r5^_
+      SKIP_DB_TESTS: "true"
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4

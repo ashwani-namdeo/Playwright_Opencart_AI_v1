@@ -37,6 +37,15 @@ const ADMIN_PASSWORD: string = process.env.ADMIN_PASSWORD ?? '';
 // Status OpenCart gives a newly registered customer in this store: enabled
 const EXPECTED_STATUS: number = 1;
 
+test.skip(
+    process.env.SKIP_DB_TESTS === 'true'
+        || !process.env.ADMIN_APP_URL
+        || !process.env.ADMIN_USERNAME
+        || !process.env.ADMIN_PASSWORD
+        || !process.env.DB_HOST,
+    'Requires a local OpenCart storefront, admin credentials, and MySQL configuration',
+);
+
 test('Customer registration validated in UI, Admin and DB @master @regression @end-to-end @db', async ({
     localHomePage: homePage,
     registrationPage,

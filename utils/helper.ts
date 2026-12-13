@@ -14,8 +14,8 @@ export class Helper {
 
     static getLoginDetails() {
         return {
-            email: "pavanol@xyz.com",
-            password: "test@123"
+            email: process.env.APP_EMAIL || "pavanol@xyz.com",
+            password: process.env.APP_PASSWORD || "test@123"
         };
     }
 }
