@@ -15,9 +15,9 @@ import { AdminCustomerFormPage } from '../pages/AdminCustomerFormPage.js';
 
 dotenv.config();
 
-const APP_URL: string = process.env.WEB_APP_URL || 'http://localhost/opencart/upload/';
+const APP_URL: string = process.env.WEB_APP_URL || 'https://awesomeqa.com/ui/';
 // Local storefront that shares its database with ADMIN_APP_URL and DB_*; used by tests that check the backend
-const LOCAL_APP_URL: string = process.env.LOCAL_WEB_APP_URL || 'http://localhost/opencart/upload/';
+const LOCAL_APP_URL: string = process.env.LOCAL_WEB_APP_URL || 'https://awesomeqa.com/ui/';
 
 type PageFixtures = {
     homePage: HomePage;
