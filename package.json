@@ -5,11 +5,20 @@
   "main": "index.js",
   "scripts": {
     "test": "npx playwright test",
-    "allure:clean": "node -e \"require('fs').rmSync('allure-results',{recursive:true,force:true})\"",
-    "allure:generate": "allure generate allure-results --clean -o allure-report",
-    "allure:open": "allure open allure-report",
-    "test:allure": "npm run allure:clean && npx playwright test",
-    "allure:report": "npm run allure:generate && npm run allure:open"
+  "allure:clean": "node -e \"require('fs').rmSync('allure-results',{recursive:true,force:true})\"",
+  "allure:generate": "allure generate allure-results --clean -o allure-report",
+  "allure:open": "allure open allure-report",
+  "test:allure": "npm run allure:clean && npx playwright test",
+  "allure:report": "npm run allure:generate && npm run allure:open",
+  "test:api": "playwright test --grep @api",
+  "test:web": "playwright test --grep @web",
+  "test:master": "playwright test --grep @master",
+  "test:sanity": "playwright test --grep @sanity",
+  "test:regression": "playwright test --grep @regression",
+  "test:e2e": "playwright test --grep @e2e",
+  "test:datadriven": "playwright test --grep @datadriven",
+  "test:master:headed": "playwright test --grep @sanity --headed",
+  "test:sanity:debug": "playwright test --grep @sanity --debug"
   },
   "keywords": [],
   "type": "module",
@@ -28,16 +37,5 @@
     "luxon": "^3.7.2",
     "mysql2": "^3.26.6",
     "xlsx": "^0.18.5"
-  },
-"scripts": {
-    "test:api": "playwright test --grep @api",
-    "test:web": "playwright test --grep @web",
-    "test:master": "playwright test --grep @master",
-    "test:sanity": "playwright test --grep @sanity",
-    "test:regression": "playwright test --grep @regression",
-    "test:e2e": "playwright test --grep @e2e",
-    "test:datadriven": "playwright test --grep @datadriven",
-    "test:master:headed": "playwright test --grep @sanity --headed",
-    "test:sanity:debug": "playwright test --grep @sanity --debug"
-}
+  }
 }
