@@ -6,9 +6,9 @@
  * Steps:
  * 1) Open the application and navigate to My Account → Login
  * 2) Verify the login page is displayed
- * 3) Log in with the configured customer credentials
- * 4) Verify the My Account page is displayed
- * 5) Verify the authenticated account navigation (Logout option) is visible
+ * 3) Log in with the configured valid customer credentials
+ * 4) Verify the customer lands on the My Account page
+ * 5) Verify the authenticated account menu (Logout option) is available
  */
 
 // using custom fixtures
@@ -21,23 +21,20 @@ test('Valid login test @master @sanity @regression @web', async ({ homePage, log
     await test.step('1) Navigate to My Account → Login', async () => {
         await homePage.clickMyAccount();
         await homePage.clickLogin();
-    });
-
-    await test.step('2) Verify the login page is displayed', async () => {
         expect(await loginPage.isLoginPageExists()).toBeTruthy();
     });
 
-    await test.step('3) Log in with valid credentials', async () => {
+    await test.step('2) Log in with valid credentials', async () => {
         await loginPage.login(email, password);
     });
 
-    await test.step('4) Verify the user is redirected to My Account', async () => {
+    await test.step('3) Verify the My Account page is displayed', async () => {
         expect(await myAccountPage.isMyAccountPageExists()).toBeTruthy();
     });
 
-    await test.step('5) Verify authenticated account navigation is visible', async () => {
+    await test.step('4) Verify the authenticated account menu is available', async () => {
         await homePage.clickMyAccount();
-        expect(await homePage.isLogoutOptionAvailable()).toBeTruthy();
+        await expect.poll(async () => await homePage.isLogoutOptionAvailable()).toBeTruthy();
     });
 
     console.log('✅ ✔️ Valid login completed successfully!');

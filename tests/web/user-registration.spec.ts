@@ -6,54 +6,49 @@
  * Steps:
  * 1) Open the application and navigate to My Account → Register
  * 2) Verify the registration page is displayed
- * 3) Register with unique random data and accept the Privacy Policy
+ * 3) Fill the registration form with unique random data, accept the Privacy Policy and submit
  * 4) Verify the "Your Account Has Been Created!" confirmation
- * 5) Verify the new account is reachable through My Account navigation
- *
- * Note: this store's registration form has no Telephone or Password Confirmation fields.
+ * 5) Verify the new account is reachable through My Account → My Account
  */
 
 // using custom fixtures
 import { test, expect } from '../../fixtures/pageFixtures.js';
 import { RandomDataUtil } from '../../utils/dataGenerator.js';
+import type { RegistrationData } from '../../pages/RegistrationPage.js';
 
 test('User registration test @master @sanity @regression @web', async ({
     homePage,
     registrationPage,
     myAccountPage,
 }) => {
-    const customer = RandomDataUtil.generateCustomerRegistrationPayload();
-    // Prefix with a timestamp so the email is unique on every run
-    const email: string = `${Date.now()}_${customer.email}`;
+    const userData: RegistrationData = {
+        firstName: RandomDataUtil.getFirstName(),
+        lastName: RandomDataUtil.getLastName(),
+        email: RandomDataUtil.getEmail(),
+        telephone: RandomDataUtil.getPhoneNumber(),
+        password: RandomDataUtil.getPassword(),
+    };
 
     await test.step('1) Navigate to My Account → Register', async () => {
         await homePage.clickMyAccount();
         await homePage.clickRegister();
-    });
-
-    await test.step('2) Verify the registration page is displayed', async () => {
         expect(await registrationPage.isRegistrationPageExists()).toBeTruthy();
     });
 
-    await test.step('3) Fill and submit the registration form', async () => {
-        await registrationPage.completeRegistration({
-            firstName: customer.firstName,
-            lastName: customer.lastName,
-            email,
-            password: customer.password,
-        });
+    await test.step('2) Fill and submit the registration form', async () => {
+        await registrationPage.completeRegistration(userData);
     });
 
-    await test.step('4) Verify the account-created confirmation', async () => {
+    await test.step('3) Verify the account was created', async () => {
         const confirmationMsg: string = await registrationPage.getConfirmationMsg();
         expect(confirmationMsg).toBe('Your Account Has Been Created!');
     });
 
-    await test.step('5) Verify the new account is available via My Account navigation', async () => {
+    await test.step('4) Verify the new account is available from My Account', async () => {
         await homePage.clickMyAccount();
         await homePage.clickMyAccountLink();
         expect(await myAccountPage.isMyAccountPageExists()).toBeTruthy();
     });
 
-    console.log('✅ ✔️ User registration completed successfully!');
+    console.log(`✅ ✔️ Registered ${userData.email} successfully!`);
 });

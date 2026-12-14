@@ -1,7 +1,7 @@
 /**
  * Test Case: Login Flow (Data Driven using External File)
  *
- * Tags: @master @datadriven @web
+ * Tags: @master @datadriven @regression @web
  *
  * Data: testdata/opencart_logindata.json (one independent test per row)
  *
@@ -10,7 +10,7 @@
  * 2) Enter the email and password (blank/whitespace values leave the field empty)
  * 3) Submit the login form
  * 4) expected = success → verify the My Account page is displayed
- *    expected = failure → verify an OpenCart login warning and that the user is not authenticated
+ *    expected = failure → verify the OpenCart login warning and that the user is not authenticated
  */
 
 // using custom fixtures
@@ -26,13 +26,13 @@ interface LoginTestData {
 
 const loginData: LoginTestData[] = DataProvider.readJson('./testdata/opencart_logindata.json') as LoginTestData[];
 
-// Real OpenCart warnings for a failed login. The second one appears once the same email
-// has failed 5 times within an hour, which happens when the fixed data rows are re-run.
+// Real OpenCart warnings for a failed login. The second one appears once the same email has
+// failed 5 times within an hour, which happens when these fixed data rows are re-run.
 const FAILED_LOGIN_WARNINGS: RegExp =
     /^Warning: (No match for E-Mail Address and\/or Password\.|Your account has exceeded allowed number of login attempts\. Please try again in 1 hour\.)$/;
 
 loginData.forEach((data: LoginTestData, index: number) => {
-    test(`Login data-driven test ${index + 1}: ${data.testName} (${data.expected}) @master @datadriven @web`, async ({
+    test(`Login data-driven test ${index + 1}: ${data.testName} (${data.expected}) @master @datadriven @regression @web`, async ({
         homePage,
         loginPage,
         myAccountPage,

@@ -1,5 +1,15 @@
+/**
+ * Test Cases: FakeStore JSON Schema Validation
+ *
+ * 1) Product response (GET_PRODUCT_BY_ID) matches api/schemas/product_api_schema.json
+ * 2) User response    (GET_USER_BY_ID)    matches api/schemas/user_api_schema.json
+ * 3) Cart response    (GET_CART_BY_ID)    matches api/schemas/cart_api_schema.json
+ *
+ * Tags: @master @regression @api
+ */
+
 import { test, expect } from '@playwright/test';
-import { Ajv } from 'ajv';
+import Ajv from 'ajv';
 import dotenv from 'dotenv';
 import { Routes } from '../../api/endpoints/routes.js';
 import { DataProvider } from '../../utils/DataReader.js';
@@ -13,59 +23,59 @@ test.describe('Schema Validation API Tests', () => {
     // ---------------------------------------------------------
 
     const BASE_URL: string = process.env.API_BASE_URL || Routes.BASE_URL;
-    const PRODUCT_ID: number = Number(process.env.PRODUCT_ID ?? 1);
-    const USER_ID: number = Number(process.env.USER_ID ?? 1);
-    const CART_ID: number = Number(process.env.CART_ID ?? 1);
+    const PRODUCT_ID: number = Number(process.env.PRODUCT_ID || 1);
+    const USER_ID: number = Number(process.env.USER_ID || 1);
+    const CART_ID: number = Number(process.env.CART_ID || 1);
 
     /**
-     * Validates a response body against a JSON schema file in api/schemas/
+     * Validates a response body against a JSON schema file
      * @param schemaPath - Path to the schema file
      * @param responseBody - Parsed response body
-     * @returns string - Empty when valid, otherwise the validation errors
      */
-    function validateSchema(schemaPath: string, responseBody: unknown): string {
+    function verifySchema(schemaPath: string, responseBody: unknown): void {
         const ajv = new Ajv({ allErrors: true });
         const validate = ajv.compile(DataProvider.readJson(schemaPath));
+        const isValid: boolean = validate(responseBody);
 
-        if (validate(responseBody)) {
-            return '';
+        if (!isValid) {
+            console.log(`Schema validation errors for ${schemaPath}:`, validate.errors);
         }
-        const errors: string = ajv.errorsText(validate.errors);
-        console.log(`Schema validation errors (${schemaPath}): ${errors}`);
-        return errors;
+        expect(isValid, `Response should match ${schemaPath}: ${ajv.errorsText(validate.errors)}`).toBeTruthy();
     }
 
     // ---------------------------------------------------------
-    // GET - Schema Validation
+    // Product Schema
     // ---------------------------------------------------------
 
-    test('GET - Product Response Schema @master @regression @api', async ({ request }) => {
+    test('SCHEMA - Product Response @master @regression @api', async ({ request }) => {
         const response = await request.get(`${BASE_URL}${Routes.GET_PRODUCT_BY_ID.replace('{id}', String(PRODUCT_ID))}`);
 
         expect(response.status(), 'Get product by ID should return 200').toBe(200);
 
-        const errors: string = validateSchema('./api/schemas/product_api_schema.json', await response.json());
-
-        expect(errors, 'Product response should match product_api_schema.json').toBe('');
+        verifySchema('./api/schemas/product_api_schema.json', await response.json());
     });
 
-    test('GET - User Response Schema @master @regression @api', async ({ request }) => {
+    // ---------------------------------------------------------
+    // User Schema
+    // ---------------------------------------------------------
+
+    test('SCHEMA - User Response @master @regression @api', async ({ request }) => {
         const response = await request.get(`${BASE_URL}${Routes.GET_USER_BY_ID.replace('{id}', String(USER_ID))}`);
 
         expect(response.status(), 'Get user by ID should return 200').toBe(200);
 
-        const errors: string = validateSchema('./api/schemas/user_api_schema.json', await response.json());
-
-        expect(errors, 'User response should match user_api_schema.json').toBe('');
+        verifySchema('./api/schemas/user_api_schema.json', await response.json());
     });
 
-    test('GET - Cart Response Schema @master @regression @api', async ({ request }) => {
+    // ---------------------------------------------------------
+    // Cart Schema
+    // ---------------------------------------------------------
+
+    test('SCHEMA - Cart Response @master @regression @api', async ({ request }) => {
         const response = await request.get(`${BASE_URL}${Routes.GET_CART_BY_ID.replace('{id}', String(CART_ID))}`);
 
         expect(response.status(), 'Get cart by ID should return 200').toBe(200);
 
-        const errors: string = validateSchema('./api/schemas/cart_api_schema.json', await response.json());
-
-        expect(errors, 'Cart response should match cart_api_schema.json').toBe('');
+        verifySchema('./api/schemas/cart_api_schema.json', await response.json());
     });
 });

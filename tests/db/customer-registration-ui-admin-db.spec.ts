@@ -1,26 +1,29 @@
 /**
- * Test Case: Customer registration validated across UI, Admin Portal and MySQL
+ * Test Case: Customer Registration – UI + Admin Portal + MySQL
  *
- * Tags: @master @regression @e2e @db
+ * Tags: @master @regression @db
  *
  * Steps:
- * 1) Register a new customer with unique random data through the storefront
- * 2) Find and validate the same customer in the OpenCart Admin Portal
- * 3) Find and validate the same customer in the oc_customer MySQL table
+ * 1) Register a new customer with unique random data on the local storefront
+ * 2) Log in to the Admin Portal, search Customers by the email and verify
+ *    first name, last name, email and status on the customer form
+ * 3) Query oc_customer by the email and verify exactly one matching record with
+ *    firstname, lastname, email, status and date_added
  *
- * Notes:
- * - This store's registration form has no Telephone or Password Confirmation fields.
- * - Newly registered customers are created enabled (oc_customer.status = 1).
- * - Database connections are opened and always closed by utils/dbClient.ts (executeQuery).
- * - Registers on LOCAL_WEB_APP_URL (not WEB_APP_URL), the store whose admin and DB are checked.
+ * The storefront, Admin Portal and database must share the same OpenCart installation:
+ * LOCAL_WEB_APP_URL, ADMIN_APP_URL and DB_* in .env.
+ * The created customer is deleted from the database after the test so runs stay repeatable.
  */
 
 // using custom fixtures
 import { test, expect } from '../../fixtures/pageFixtures.js';
+import dotenv from 'dotenv';
 import { RandomDataUtil } from '../../utils/dataGenerator.js';
 import { executeQuery } from '../../utils/dbClient.js';
+import type { RegistrationData } from '../../pages/RegistrationPage.js';
 
-/** Row selected from oc_customer */
+dotenv.config();
+
 interface CustomerRow {
     customer_id: number;
     firstname: string;
@@ -30,94 +33,113 @@ interface CustomerRow {
     date_added: Date | null;
 }
 
-const ADMIN_URL: string = process.env.ADMIN_APP_URL || 'http://localhost/opencart/upload/admin/index.php';
-const ADMIN_USERNAME: string = process.env.ADMIN_USERNAME ?? '';
-const ADMIN_PASSWORD: string = process.env.ADMIN_PASSWORD ?? '';
+test.describe('Customer Registration UI + Admin + DB Tests', () => {
 
-// Status OpenCart gives a newly registered customer in this store: enabled
-const EXPECTED_STATUS: number = 1;
+    // ---------------------------------------------------------
+    // Configuration
+    // ---------------------------------------------------------
 
-test.skip(
-    process.env.SKIP_DB_TESTS === 'true'
-        || !process.env.ADMIN_APP_URL
-        || !process.env.ADMIN_USERNAME
-        || !process.env.ADMIN_PASSWORD
-        || !process.env.DB_HOST,
-    'Requires a local OpenCart storefront, admin credentials, and MySQL configuration',
-);
+    const ADMIN_APP_URL: string = process.env.ADMIN_APP_URL || 'http://localhost/opencart/upload/admin/index.php';
+    const ADMIN_USERNAME: string = process.env.ADMIN_USERNAME ?? '';
+    const ADMIN_PASSWORD: string = process.env.ADMIN_PASSWORD ?? '';
+    // The default customer group needs no approval, so a new registration is enabled (status = 1)
+    const EXPECTED_STATUS: number = 1;
 
-test('Customer registration validated in UI, Admin and DB @master @regression @e2e @db', async ({
-    localHomePage: homePage,
-    registrationPage,
-    adminLoginPage,
-    adminDashboardPage,
-    adminCustomersPage,
-    adminCustomerFormPage,
-}) => {
-    // Storefront + admin + DB journey: triple the default timeout for a slow local server
-    test.slow();
+    let registeredEmail: string = '';
 
-    const customer = RandomDataUtil.generateCustomerRegistrationPayload();
-    // Prefix with a timestamp so the email is unique on every run
-    const email: string = `${Date.now()}_${customer.email}`.toLowerCase();
-    const { firstName, lastName, password } = customer;
+    // ---------------------------------------------------------
+    // Cleanup – remove the customer created by the test
+    // ---------------------------------------------------------
 
-    await test.step('1) Register a new customer through the storefront', async () => {
-        await homePage.clickMyAccount();
-        await homePage.clickRegister();
-        expect(await registrationPage.isRegistrationPageExists(), 'Registration page should be displayed').toBeTruthy();
-
-        await registrationPage.completeRegistration({ firstName, lastName, email, password });
-
-        const confirmationMsg: string = await registrationPage.getConfirmationMsg();
-        expect(confirmationMsg, 'Registration should succeed').toBe('Your Account Has Been Created!');
+    test.afterEach(async () => {
+        if (registeredEmail === '') {
+            return;
+        }
+        // Registration writes oc_customer and oc_customer_ip
+        await executeQuery(
+            'DELETE FROM oc_customer_ip WHERE customer_id IN (SELECT customer_id FROM oc_customer WHERE email = ?)',
+            [registeredEmail],
+        );
+        await executeQuery('DELETE FROM oc_customer WHERE email = ?', [registeredEmail]);
+        console.log(`🧹 Removed test customer ${registeredEmail} from the database`);
+        registeredEmail = '';
     });
 
-    await test.step('2) Verify the customer in the Admin Portal', async () => {
+    test('Customer registration verified in UI, Admin Portal and DB @master @regression @db', async ({
+        localHomePage,
+        registrationPage,
+        adminLoginPage,
+        adminDashboardPage,
+        adminCustomersPage,
+        adminCustomerFormPage,
+    }) => {
         expect(ADMIN_USERNAME, 'ADMIN_USERNAME must be set in .env').not.toBe('');
         expect(ADMIN_PASSWORD, 'ADMIN_PASSWORD must be set in .env').not.toBe('');
 
-        await adminLoginPage.navigateTo(ADMIN_URL);
-        expect(await adminLoginPage.isAdminLoginPageExists(), 'Admin login page should be displayed').toBeTruthy();
+        const customer: RegistrationData = {
+            firstName: RandomDataUtil.getFirstName(),
+            lastName: RandomDataUtil.getLastName(),
+            email: RandomDataUtil.getEmail().toLowerCase(),
+            telephone: RandomDataUtil.getPhoneNumber(),
+            password: RandomDataUtil.getPassword(),
+        };
 
-        await adminLoginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD);
-        expect(await adminDashboardPage.isDashboardPageExists(), 'Admin should be logged in').toBeTruthy();
+        await test.step('1) Register the customer on the storefront', async () => {
+            await localHomePage.clickMyAccount();
+            await localHomePage.clickRegister();
+            expect(await registrationPage.isRegistrationPageExists(), 'Registration page should be displayed').toBeTruthy();
 
-        await adminDashboardPage.closeSecurityNotificationIfShown();
-        await adminDashboardPage.navigateToCustomers();
-        expect(await adminCustomersPage.isCustomersPageExists(), 'Admin Customers page should be displayed').toBeTruthy();
+            await registrationPage.completeRegistration(customer);
+            const confirmationMsg: string = await registrationPage.getConfirmationMsg();
+            expect(confirmationMsg, 'Account-created confirmation').toBe('Your Account Has Been Created!');
 
-        await adminCustomersPage.filterByEmail(email);
-        expect(await adminCustomersPage.isCustomerListed(email), `Customer ${email} should be listed in Admin`).toBeTruthy();
-        expect(await adminCustomersPage.getCustomerRowCount(email), 'Exactly one customer should match the email').toBe(1);
-        expect(await adminCustomersPage.getCustomerName(email), 'Admin list should show the customer name')
-            .toBe(`${firstName} ${lastName}`);
+            // From here on the customer exists and must be cleaned up
+            registeredEmail = customer.email;
+        });
 
-        await adminCustomersPage.clickEdit(email);
-        expect(await adminCustomerFormPage.isCustomerFormExists(), 'Customer edit form should be displayed').toBeTruthy();
-        expect(await adminCustomerFormPage.getFirstName(), 'Admin First Name should match').toBe(firstName);
-        expect(await adminCustomerFormPage.getLastName(), 'Admin Last Name should match').toBe(lastName);
-        expect(await adminCustomerFormPage.getEmail(), 'Admin E-Mail should match').toBe(email);
-        expect(await adminCustomerFormPage.isStatusEnabled(), 'Admin Status should be Enabled').toBe(EXPECTED_STATUS === 1);
+        await test.step('2) Verify the customer in the Admin Portal', async () => {
+            await adminLoginPage.navigateTo(ADMIN_APP_URL);
+            expect(await adminLoginPage.isAdminLoginPageExists(), 'Admin login page should be displayed').toBeTruthy();
+            await adminLoginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD);
+            expect(await adminDashboardPage.isDashboardPageExists(), 'Admin dashboard should be displayed').toBeTruthy();
+            await adminDashboardPage.closeSecurityNotificationIfShown();
+
+            await adminDashboardPage.navigateToCustomers();
+            expect(await adminCustomersPage.isCustomersPageExists(), 'Customers page should be displayed').toBeTruthy();
+
+            await adminCustomersPage.filterByEmail(customer.email);
+            expect(await adminCustomersPage.isCustomerListed(customer.email),
+                `Customer ${customer.email} should be listed in Admin`).toBeTruthy();
+            expect(await adminCustomersPage.getCustomerRowCount(customer.email),
+                'Exactly one customer should match the email in Admin').toBe(1);
+            expect(await adminCustomersPage.getCustomerName(customer.email), 'Admin list customer name')
+                .toBe(`${customer.firstName} ${customer.lastName}`);
+
+            await adminCustomersPage.clickEdit(customer.email);
+            expect(await adminCustomerFormPage.isCustomerFormExists(), 'Customer form should be displayed').toBeTruthy();
+            expect(await adminCustomerFormPage.getFirstName(), 'Admin first name').toBe(customer.firstName);
+            expect(await adminCustomerFormPage.getLastName(), 'Admin last name').toBe(customer.lastName);
+            expect(await adminCustomerFormPage.getEmail(), 'Admin email').toBe(customer.email);
+            expect(await adminCustomerFormPage.isStatusEnabled(), 'Admin status should be Enabled').toBeTruthy();
+        });
+
+        await test.step('3) Verify the customer in MySQL (oc_customer)', async () => {
+            const rows = await executeQuery(
+                'SELECT customer_id, firstname, lastname, email, status, date_added FROM oc_customer WHERE email = ?',
+                [customer.email],
+            ) as CustomerRow[];
+
+            expect(rows.length, `Exactly one oc_customer row should exist for ${customer.email}`).toBe(1);
+
+            const row: CustomerRow = rows[0]!;
+            expect(row.firstname, 'DB firstname').toBe(customer.firstName);
+            expect(row.lastname, 'DB lastname').toBe(customer.lastName);
+            expect(row.email, 'DB email').toBe(customer.email);
+            expect(row.status, 'DB status').toBe(EXPECTED_STATUS);
+            expect(row.date_added, 'DB date_added should be set').toBeInstanceOf(Date);
+            expect(Number.isNaN(row.date_added!.getTime()), 'DB date_added should be a valid date').toBeFalsy();
+        });
+
+        console.log(`✅ ✔️ Customer ${customer.email} verified in the UI, Admin Portal and database`);
     });
-
-    await test.step('3) Verify the customer in the oc_customer table', async () => {
-        const rows = await executeQuery(
-            'SELECT customer_id, firstname, lastname, email, status, date_added FROM oc_customer WHERE email = ?',
-            [email],
-        ) as unknown as CustomerRow[];
-
-        expect(rows.length, `Exactly one oc_customer row should exist for ${email}`).toBe(1);
-
-        const row = rows[0] as CustomerRow;
-
-        expect(row.firstname, 'DB firstname should match').toBe(firstName);
-        expect(row.lastname, 'DB lastname should match').toBe(lastName);
-        expect(row.email, 'DB email should match').toBe(email);
-        expect(Number(row.status), 'DB status should match the registration status').toBe(EXPECTED_STATUS);
-        expect(row.date_added, 'DB date_added should be set').toBeInstanceOf(Date);
-        expect(Number.isNaN(row.date_added?.getTime()), 'DB date_added should be a valid date').toBeFalsy();
-    });
-
-    console.log(`✅ ✔️ Customer ${email} validated in UI, Admin and DB!`);
 });

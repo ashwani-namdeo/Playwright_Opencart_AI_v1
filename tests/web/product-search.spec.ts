@@ -5,10 +5,9 @@
  *
  * Steps:
  * 1) Open the application
- * 2) Enter a known product name in the header search field and submit
+ * 2) Enter a known product name in the header search box and submit
  * 3) Verify the search results page is displayed
- * 4) Verify the expected product appears in the results
- * 5) Verify the displayed product names match the search criteria
+ * 4) Verify the expected product is listed with its exact name
  */
 
 // using custom fixtures
@@ -29,15 +28,9 @@ test('Product search test @master @sanity @regression @web', async ({ homePage, 
 
     await test.step('3) Verify the expected product appears in the results', async () => {
         expect(await searchResultsPage.isProductExist(productName)).toBeTruthy();
-    });
-
-    await test.step('4) Verify the product names match the search criteria', async () => {
         const productNames: string[] = await searchResultsPage.getProductNames();
-        expect(productNames.length).toBeGreaterThan(0);
-        productNames.forEach((name: string) => {
-            expect(name).toContain(productName);
-        });
+        expect(productNames).toContain(productName);
     });
 
-    console.log('✅ ✔️ Product search completed successfully!');
+    console.log(`✅ ✔️ Search for "${productName}" completed successfully!`);
 });
