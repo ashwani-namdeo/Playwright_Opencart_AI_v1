@@ -1,7 +1,7 @@
 /**
  * Test Case: Customer registration validated across UI, Admin Portal and MySQL
  *
- * Tags: @master @regression @end-to-end @db
+ * Tags: @master @regression @e2e @db
  *
  * Steps:
  * 1) Register a new customer with unique random data through the storefront
@@ -46,7 +46,7 @@ test.skip(
     'Requires a local OpenCart storefront, admin credentials, and MySQL configuration',
 );
 
-test('Customer registration validated in UI, Admin and DB @master @regression @end-to-end @db', async ({
+test('Customer registration validated in UI, Admin and DB @master @regression @e2e @db', async ({
     localHomePage: homePage,
     registrationPage,
     adminLoginPage,

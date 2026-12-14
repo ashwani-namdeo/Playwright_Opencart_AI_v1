@@ -966,7 +966,7 @@ When modifying an existing file:
 | `@sanity` | Critical smoke coverage |
 | `@regression` | Full regression coverage |
 | `@datadriven` | Data-driven tests |
-| `@end-to-end` | Full user journeys spanning multiple steps or layers |
+| `@e2e` | Full user journeys spanning multiple steps or layers |
 | `@db` | Database-backed tests |
 
 - A test tagged `@sanity` or `@regression` should almost always also carry `@master`.
@@ -1076,7 +1076,7 @@ Before considering a task complete, the AI agent must verify:
 | --- | --- | --- |
 | Simple web flow test | Web test prompt | §8 Web Test Conventions + template |
 | Web test using random data | Web test prompt | §8 + random-data utility (§14) |
-| Multi-step end-to-end web journey | Web test prompt | §8 (steps + `@end-to-end` tag) |
+| Multi-step end-to-end web journey | Web test prompt | §8 (steps + `@e2e` tag) |
 | Data-driven web test | Web test prompt | §8 + data-reader utility + `@datadriven` |
 | New page object | Web test prompt | §9 Page Object Class Conventions + template |
 | Page fixture wiring | Web scenarios that use page objects | §10 Custom Fixtures (type + `base.extend`) |

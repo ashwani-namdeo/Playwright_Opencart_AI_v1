@@ -186,7 +186,7 @@ test.describe('Products API Tests', () => {
     // Workflow - Product CRUD (create → update → delete)
     // ---------------------------------------------------------
 
-    test('Workflow - Product CRUD @master @regression @end-to-end @api', async ({ request }) => {
+    test('Workflow - Product CRUD @master @regression @e2e @api', async ({ request }) => {
         const createPayload = RandomDataUtil.generateProductPayload();
         const updatePayload = RandomDataUtil.generateUpdatedProductPayload();
         let productId: number = 0;

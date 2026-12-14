@@ -209,7 +209,7 @@ test.describe('Carts API Tests', () => {
     // Workflow - Cart CRUD (create → update → delete)
     // ---------------------------------------------------------
 
-    test('Workflow - Cart CRUD @master @regression @end-to-end @api', async ({ request }) => {
+    test('Workflow - Cart CRUD @master @regression @e2e @api', async ({ request }) => {
         const createPayload = RandomDataUtil.generateCartPayload(USER_ID);
         let cartId: number = 0;
         let createdProducts: CartProduct[] = [];

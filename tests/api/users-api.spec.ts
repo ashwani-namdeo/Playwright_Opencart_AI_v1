@@ -148,7 +148,7 @@ test.describe('Users API Tests', () => {
     // Workflow - User CRUD (create → update → delete)
     // ---------------------------------------------------------
 
-    test('Workflow - User CRUD @master @regression @end-to-end @api', async ({ request }) => {
+    test('Workflow - User CRUD @master @regression @e2e @api', async ({ request }) => {
         const createPayload = RandomDataUtil.generateUserPayload();
         const updatePayload = RandomDataUtil.generateUserUpdatePayload();
         let userId: number = 0;
