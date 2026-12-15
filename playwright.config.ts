@@ -5,7 +5,7 @@ export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
   retries: process.env.CI ? 2 : 0,
-  workers: 1, // Run one test at a time: the local OpenCart store slows down under parallel load and logins time out
+  workers: process.env.CI ? 1 : undefined,
   reporter: [
     ["list"], // Detailed console output
     //['line'],                         // One-line progress output
