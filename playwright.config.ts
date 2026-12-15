@@ -1,5 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// MOCK_API=1 runs the API tests against a local copy of fakestoreapi.com (used in CI, where the real site returns 403)
+const useMockApi: boolean = process.env.MOCK_API === "1";
+const MOCK_API_URL: string = "http://127.0.0.1:4010";
+if (useMockApi) {
+  process.env.API_BASE_URL = MOCK_API_URL; // Takes priority over API_BASE_URL in .env
+}
+
 export default defineConfig({
   timeout: 30 * 1000, //30000 ms(30 secs)
   testDir: "./tests",
@@ -26,6 +33,14 @@ export default defineConfig({
     ignoreHTTPSErrors: true, // Ignore SSL errors if necessary
     permissions: ["geolocation"], // Set necessary permissions for geolocation-based tests
   },
+  webServer: useMockApi
+    ? {
+        command: "node api/mock/server.ts",
+        url: `${MOCK_API_URL}/products`,
+        env: { MOCK_API_PORT: new URL(MOCK_API_URL).port },
+        reuseExistingServer: false,
+      }
+    : undefined,
   grep: /@master/,
   projects: [
     {
