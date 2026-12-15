@@ -8,6 +8,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [
     ["list"], // Detailed console output
+    ...(process.env.CI ? [["github"] as const] : []), // Show failures as annotations on the GitHub run page
     //['line'],                         // One-line progress output
     //['dot'],                          // Minimal console output
     ["html", { open: "never", outputFolder: "reports" }], // HTML Report

@@ -68,7 +68,9 @@ jobs:
           $tag = $suite -replace 'test:', ''
           $browserFlag = "--project=$browser"
           $modeFlag = if ($mode -eq 'headed') { '--headed' } else { '' }
-          npx playwright test --grep "@$tag" $browserFlag $modeFlag --reporter=dot --output=test-results
+          # fakestoreapi.com returns 403 to GitHub-hosted runners, so @api tests only run when test:api is selected
+          $skipApiFlag = if ($suite -eq 'test:api') { '' } else { '--grep-invert=@api' }
+          npx playwright test --grep "@$tag" $browserFlag $modeFlag $skipApiFlag --output=test-results
         env:
           CI: "1"
 
