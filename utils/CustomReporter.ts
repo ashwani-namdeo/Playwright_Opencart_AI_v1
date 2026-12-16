@@ -161,7 +161,6 @@ class CustomReporter implements Reporter {
         this.testStepsMap.set(test.id, []);
         this.testStartTimeMap.set(test.id, Date.now());
         this.testStepCounterMap.set(test.id, 0);
-        this.testCounter++;
 
         const testFile = test.location.file.split('/').pop() || '';
         console.log(`\n▶️  STARTING: ${test.title}`);
@@ -242,6 +241,13 @@ class CustomReporter implements Reporter {
     }
 
     onTestEnd(test: TestCase, result: TestResult): void {
+        // Numbers the attachment files; counted here so parallel tests never share a file name
+        this.testCounter++;
+        // A retry replaces the earlier attempt, so each test is reported once with its final result
+        if (result.retry > 0) {
+            this.removePreviousAttempt(test);
+            if (result.status === 'passed') this.suiteStats.flaky++;
+        }
         this.suiteStats.total++;
 
         let status: 'passed' | 'failed' | 'skipped' | 'timedOut' = 'passed';
@@ -416,6 +422,23 @@ class CustomReporter implements Reporter {
         this.updateReportRealTime();
     }
 
+    private removePreviousAttempt(test: TestCase): void {
+        const index = this.testResults.findIndex((data: TestData) => data.id === `test-${test.id}`);
+        if (index === -1) return;
+        const [previous] = this.testResults.splice(index, 1);
+        const fileGroup = this.fileGroups.get(previous.file);
+        const tests = fileGroup?.describes.get(previous.describePath.join(' › '));
+        tests?.splice(tests.indexOf(previous), 1);
+
+        const key = previous.status === 'timedOut' ? 'failed' : previous.status;
+        for (const stats of [this.suiteStats, fileGroup?.stats]) {
+            if (stats) {
+                stats.total--;
+                stats[key]--;
+            }
+        }
+    }
+
     private updateReportRealTime(): void {
         try {
             const reportDir = path.dirname(this.outputFile);
@@ -458,6 +481,7 @@ class CustomReporter implements Reporter {
         console.log('╠════════════════════════════════════════════════════════════════╣');
         console.log(`║  ✅ Passed:  ${String(this.suiteStats.passed).padEnd(49)}║`);
         console.log(`║  ❌ Failed:  ${String(this.suiteStats.failed).padEnd(49)}║`);
+        console.log(`║  🔁 Flaky:   ${`${this.suiteStats.flaky} (passed on retry)`.padEnd(49)}║`);
         console.log(`║  ⏭️  Skipped: ${String(this.suiteStats.skipped).padEnd(49)}║`);
         console.log(`║  📊 Total:   ${String(this.suiteStats.total).padEnd(49)}║`);
         console.log('╠════════════════════════════════════════════════════════════════╣');

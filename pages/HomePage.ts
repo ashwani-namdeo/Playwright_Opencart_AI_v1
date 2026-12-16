@@ -129,6 +129,9 @@ export class HomePage {
      * @returns Promise<SearchResultsPage> - Instance of the search results page
      */
     async clickSearch(): Promise<SearchResultsPage> {
+        // OpenCart attaches the search handler once the page is ready (DOMContentLoaded);
+        // pressing Enter earlier does nothing
+        await this.page.waitForLoadState('domcontentloaded');
         await this.txtSearch.press('Enter');
         return new SearchResultsPage(this.page);
     }

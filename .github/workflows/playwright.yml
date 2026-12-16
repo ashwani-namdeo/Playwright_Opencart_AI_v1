@@ -41,6 +41,8 @@ jobs:
   test:
     timeout-minutes: 60
     runs-on: windows-latest
+    env:
+      PW_BROWSER: ${{ github.event.inputs.browser || 'chromium' }} # Read by playwright.config.ts
 
     steps:
       - name: 📥 Checkout Repository
@@ -55,7 +57,7 @@ jobs:
         run: npm ci
 
       - name: 🎭 Install Playwright Browsers
-        run: npx playwright install --with-deps
+        run: npx playwright install --with-deps $env:PW_BROWSER
 
       - name: ⚙️ Create .env File
         run: Copy-Item .env.example .env
@@ -63,12 +65,10 @@ jobs:
       - name: 🧪 Run Playwright Tests
         run: |
           $suite = "${{ github.event.inputs.test_suite || 'test:e2e' }}"
-          $browser = "${{ github.event.inputs.browser || 'chromium' }}"
           $mode = "${{ github.event.inputs.mode || 'headless' }}"
           $tag = $suite -replace 'test:', ''
-          $browserFlag = "--project=$browser"
           $modeFlag = if ($mode -eq 'headed') { '--headed' } else { '' }
-          npx playwright test --grep "@$tag" $browserFlag $modeFlag --output=test-results
+          npx playwright test --grep "@$tag" $modeFlag --output=test-results
         env:
           CI: "1"
           MOCK_API: "1" # fakestoreapi.com returns 403 to GitHub-hosted runners, so API tests use api/mock/server.ts

@@ -14,6 +14,13 @@
 #
 # Pass extra Playwright args:
 #   docker compose run --rm playwright-tests web --headed --workers 2
+#
+# Options:
+#   docker compose run --rm -e PW_BROWSER=firefox playwright-tests web   # firefox | webkit | all
+#   docker compose run --rm -e MOCK_API=0 playwright-tests api           # use the real fakestoreapi.com
+#
+# The @db test is skipped: it needs the OpenCart store and MySQL on your machine's localhost,
+# which a container cannot reach. Run it outside Docker.
 
 # =============================================================================
 
@@ -25,10 +32,15 @@ services:
     image: playwright-opencart
     container_name: playwright-opencart-tests
     working_dir: /app
+    # Recommended by Playwright for Docker: reaps zombie processes and gives Chromium enough shared memory
+    init: true
+    ipc: host
     env_file:
-      - .env
+      - path: .env
+        required: false # Defaults come from .env.example
     environment:
       CI: "1"
+      MOCK_API: "1"
     volumes:
       # Mount the project root so code changes are reflected without rebuilds
       - .:/app

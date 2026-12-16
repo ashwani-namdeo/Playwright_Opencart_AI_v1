@@ -19,16 +19,24 @@ set -e
 
 SUITE="${1:-all}"
 
+# Headed browsers need a display, which a container does not have: use a virtual one
+RUN=()
+for arg in "$@"; do
+  if [ "$arg" = "--headed" ]; then
+    RUN=(xvfb-run --auto-servernum)
+  fi
+done
+
 case "$SUITE" in
   all)
     shift 2>/dev/null || true
     echo "==> Running ALL tests (args: $@)"
-    exec npx playwright test "$@"
+    exec "${RUN[@]}" npx playwright test "$@"
     ;;
   sanity|regression|web|api|master|e2e|datadriven)
     shift
     echo "==> Running '$SUITE' tests (args: $@)"
-    exec npm run "test:${SUITE}" -- "$@"
+    exec "${RUN[@]}" npm run "test:${SUITE}" -- "$@"
     ;;
   *)
     echo "Error: Unknown test suite '$SUITE'"

@@ -12,6 +12,8 @@
  *
  * The storefront, Admin Portal and database must share the same OpenCart installation:
  * LOCAL_WEB_APP_URL, ADMIN_APP_URL and DB_* in .env.
+ * CI machines and containers normally have no such installation, so when CI is set the test
+ * is skipped unless RUN_DB_TESTS=1.
  * The created customer is deleted from the database after the test so runs stay repeatable.
  */
 
@@ -34,6 +36,11 @@ interface CustomerRow {
 }
 
 test.describe('Customer Registration UI + Admin + DB Tests', () => {
+
+    test.skip(
+        !!process.env.CI && process.env.RUN_DB_TESTS !== '1',
+        'Needs a local OpenCart store, Admin Portal and MySQL. Set RUN_DB_TESTS=1 to run it in CI.',
+    );
 
     // ---------------------------------------------------------
     // Configuration

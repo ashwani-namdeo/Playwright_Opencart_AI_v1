@@ -14,6 +14,6 @@
     "outDir": "dist",
     "ignoreDeprecations": "6.0"
   },
-  "include": ["playwright.config.ts"],
+  "include": ["playwright.config.ts", "api", "fixtures", "pages", "tests", "utils"],
   "exclude": ["node_modules"]
 }

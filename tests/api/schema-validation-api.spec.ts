@@ -9,7 +9,7 @@
  */
 
 import { test, expect } from '@playwright/test';
-import Ajv from 'ajv';
+import { Ajv } from 'ajv';
 import dotenv from 'dotenv';
 import { Routes } from '../../api/endpoints/routes.js';
 import { DataProvider } from '../../utils/DataReader.js';

@@ -2,8 +2,8 @@
 node_modules
 
 #  Environment & secrets
+# (.env.example stays in the image: playwright.config.ts reads its defaults)
 .env
-.env.example
 
 #  Test artifacts (bind-mounted at runtime, not part of the image)
 test-results

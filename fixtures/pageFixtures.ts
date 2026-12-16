@@ -17,7 +17,7 @@ dotenv.config();
 
 const APP_URL: string = process.env.WEB_APP_URL || 'https://awesomeqa.com/ui/';
 // Local storefront that shares its database with ADMIN_APP_URL and DB_*; used by tests that check the backend
-const LOCAL_APP_URL: string = process.env.LOCAL_WEB_APP_URL || 'https://awesomeqa.com/ui/';
+const LOCAL_APP_URL: string = process.env.LOCAL_WEB_APP_URL || 'http://localhost/opencart/upload/';
 
 type PageFixtures = {
     homePage: HomePage;
