@@ -34,8 +34,8 @@ pipeline {
     )
     booleanParam(
       name: 'RUN_DB_TESTS',
-      defaultValue: false,
-      description: 'Run the @db test. Needs OpenCart (Apache) and MySQL running on the Jenkins machine'
+      defaultValue: true,
+      description: 'Run the @db test. Untick it if Apache and MySQL (XAMPP) are not running on the Jenkins machine'
     )
     booleanParam(
       name: 'USE_REAL_API',
